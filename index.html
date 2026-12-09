@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Math Cards">
+<title>Math Flash Cards</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --ink:#1f2a37; --muted:#6b7280; --card:#ffffff; --accent:#3b6fd4;
+    --good:#2e9e5b; --bad:#d64545; --line:#e3ded2; --warm:#f08a24; --gold:#c8921a; --kh:clamp(52px,8.6dvh,74px);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#16191f; --ink:#eef0f4; --muted:#9aa3b2; --card:#222733; --accent:#7ea4f5; --line:#303746; --warm:#f5a94a; --gold:#e8b84a;}
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",Roboto,sans-serif;
+    -webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
+  .screen{display:none;height:100vh;height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));
+    max-width:520px;margin:0 auto;flex-direction:column}
+  .screen.on{display:flex}
+  h1{font-size:27px;margin:6px 0 4px;line-height:1.15}
+  h2{font-size:13px;margin:20px 0 8px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  p{color:var(--muted);margin:4px 0 12px;line-height:1.4}
+  button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+  .btn{background:var(--accent);color:#fff;border-radius:16px;padding:15px 18px;font-weight:700;font-size:17px;width:100%;display:block;text-align:center;text-decoration:none}
+  .btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+  .btn.sm{padding:10px 12px;font-size:15px;border-radius:12px}
+  .btn:active{transform:scale(.98)} .btn:disabled{opacity:.3}
+  input[type=text],input[type=url],input[type=password],textarea{font:inherit;font-size:16px;width:100%;padding:11px 13px;border-radius:12px;border:2px solid var(--line);
+    background:var(--card);color:var(--ink);-webkit-user-select:text;user-select:text}
+  #nameIn{text-transform:uppercase;font-size:20px}
+  textarea{height:84px;font-family:ui-monospace,Menlo,monospace;font-size:12px;resize:none;word-break:break-all}
+  .row{display:flex;gap:10px;margin:10px 0}
+  .tag{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .back{background:none;padding:6px 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .hl{color:var(--accent);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px;font-weight:inherit}
+  .gap{display:inline-block;min-width:1.1em;border-bottom:4px solid var(--accent);color:var(--accent);line-height:1}
+  .ok{color:var(--good);font-weight:700} .err{color:var(--bad);font-weight:700} .note{font-size:13px;color:var(--muted)}
+  .box{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 0}
+  .warn{border-color:var(--warm)}
+
+  /* home */
+  .streak{font-weight:700;margin:10px 0 2px}
+  .today{background:var(--card);border:2px solid var(--accent);border-radius:20px;padding:14px;margin:12px 0}
+  .today h3{margin:0 0 2px;font-size:19px}
+  .totals{display:flex;gap:8px;margin:8px 0}
+  .totals div{flex:1;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center}
+  .totals b{display:block;font-size:20px} .totals small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .lvl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);
+    border-radius:16px;padding:11px 13px;margin-bottom:8px}
+  .lvl.full{border-color:var(--good)}
+  .lvl b{display:block;font-size:16px;line-height:1.25} .lvl small{color:var(--muted);font-size:12.5px}
+  .stars{font-size:20px;letter-spacing:1px;color:var(--gold);white-space:nowrap}
+  .xs{font-size:13px;color:var(--muted);text-align:right;white-space:nowrap}
+  .xs .on{color:var(--gold);font-weight:800}
+  .meter{height:6px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--good)}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .chip2{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center}
+  .chip2 b{display:block;font-size:20px} .chip2 small{font-size:11.5px;color:var(--muted)}
+  .chip2.full{border-color:var(--good)}
+
+  /* level screen */
+  .srow{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .srow:last-child{border-bottom:0}
+  .srow .s{font-size:22px;color:var(--line);width:26px} .srow.got .s{color:var(--gold)}
+  .trickbox .t{font-size:18px;line-height:1.45;font-weight:600;margin-top:4px}
+  .ex{margin-top:10px;padding-top:10px;border-top:2px dashed var(--line);font-size:19px;line-height:1.6;font-weight:700}
+
+  /* visuals */
+  .tf{display:grid;grid-template-columns:repeat(5,22px);gap:4px;justify-content:center;margin:8px auto}
+  .tf i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:block}
+  .tf i.b{background:var(--accent);border-color:var(--accent)} .tf i.o{background:var(--warm);border-color:var(--warm)}
+  .tfs .tf{grid-template-columns:repeat(10,15px);gap:3px;margin:2px auto 4px}
+  .tfs .tf i{width:15px;height:15px}
+  .visrow{display:flex;justify-content:center;align-items:center;gap:10px;margin:2px 0 4px}
+  .visrow svg{max-width:100%;height:auto;max-height:100px;flex:0 1 auto}
+  .big svg,.trickbox .visrow svg{max-height:130px}
+  .sa{fill:var(--accent)} .so{fill:var(--warm)} .sx{fill:none;stroke:var(--muted);stroke-width:1.4}
+  .fu{fill:var(--accent)} .fd{fill:none;stroke:var(--muted);stroke-width:2} .ff{fill:var(--warm)}
+  svg text{fill:var(--ink);font-family:inherit;font-weight:700;text-anchor:middle}
+  svg .lt{font-size:15px} svg .st{font-size:11px;fill:var(--muted)}
+  .clk{fill:none;stroke:var(--line);stroke-width:3} .cdot{fill:var(--muted)} .chd{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+
+  /* play */
+  #play{position:relative}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px}
+  .bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:10px;flex:0 0 auto}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+  .card{flex:1 1 auto;min-height:140px;max-height:290px;background:var(--card);border:3px solid var(--line);border-radius:24px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.08);padding:10px 14px;text-align:center;transition:border-color .15s}
+  .card.good{border-color:var(--good)} .card.bad{border-color:var(--bad)}
+  .chip{min-height:22px;font-size:13px;font-weight:700;color:var(--warm);margin-bottom:2px}
+  .q{font-size:clamp(40px,13vw,60px);font-weight:800;letter-spacing:.02em;line-height:1.1}
+  .ans{font-size:clamp(34px,10vw,46px);font-weight:800;min-height:56px;color:var(--accent);letter-spacing:.15em;margin-top:6px}
+  .ans .dash{color:var(--line)}
+  .msg{min-height:30px;text-align:center;margin:6px 0;flex:0 0 auto;font-size:14px}
+  .tg{display:inline-block;border-radius:999px;padding:3px 9px;margin:0 2px;font-weight:700;font-size:13px;border:2px solid}
+  .tg.acc{color:var(--good);border-color:var(--good)} .tg.q{color:var(--warm);border-color:var(--warm)}
+  .tg.h{color:var(--accent);border-color:var(--accent)} .tg.f{color:var(--muted);border-color:var(--muted)}
+  .lower{position:relative;flex:0 0 auto;height:calc(var(--kh)*4 + 30px)}
+  .keys{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:10px;height:100%}
+  .key{background:var(--card);border:2px solid var(--line);border-radius:16px;font-size:30px;font-weight:700}
+  .key:active{background:var(--line)} .key.sm{font-size:15px;color:var(--muted)} .key.del{color:var(--bad)}
+  .panel{position:absolute;inset:0;display:none;flex-direction:column;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px 12px 10px}
+  .lower.show .keys{visibility:hidden} .lower.show .panel{display:flex}
+  .ptxt{font-size:15.5px;line-height:1.4;overflow-y:auto;flex:1 1 auto;text-align:center;font-weight:500}
+  .panel .btn{padding:12px;font-size:17px;margin-top:6px;flex:0 0 auto}
+  .rev{display:none;position:absolute;inset:0;z-index:5;background:var(--bg);flex-direction:column;overflow-y:auto;
+    padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
+  .rev.on{display:flex}
+  .revbody{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;margin:10px 0;flex:1 1 auto;text-align:center}
+  .revbody .ptxt{overflow:visible}
+
+  /* result */
+  .big{font-size:56px;text-align:center;margin:4px 0 0}
+  .code{font-family:ui-monospace,Menlo,monospace;font-size:19px;font-weight:700;text-align:center;background:var(--card);
+    border:2px dashed var(--accent);border-radius:14px;padding:12px 8px;margin:8px 0;word-break:break-all;-webkit-user-select:text;user-select:text}
+  .lines div{padding:3px 0}
+  .missed{line-height:1.7;font-weight:600}
+
+  /* map */
+  .map{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:8px 0}
+  .map i,.map b{font-style:normal;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:10.5px;font-weight:700}
+  .map b{color:var(--muted);font-size:11px}
+  .m-1{background:transparent;border:1.5px dashed var(--line);color:var(--muted)} .m0{background:#f3c9c9;color:#7a1f1f}
+  .m1{background:#f6dfa0;color:#6b4e00} .m2{background:#bfe3c9;color:#14532d} .m3{background:var(--good);color:#fff}
+  .legend{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle;margin-right:3px}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen on">
+  <h1>Math Flash Cards</h1>
+  <label class="tag" for="nameIn">Your name (letters only)</label>
+  <input id="nameIn" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="NAME">
+  <div class="streak" id="streak"></div>
+  <div class="today" id="todayBox"></div>
+  <div id="bkBanner"></div>
+  <div class="totals" id="totals"></div>
+  <h2>Add &amp; subtract</h2><div id="lvAdd"></div>
+  <h2>Times tables</h2><div id="lvMul"></div>
+  <h2>Extras</h2>
+  <div class="row"><button class="btn ghost" id="roteBtn">Rote practice</button><button class="btn ghost" id="mapBtn">Times table map</button></div>
+  <div class="row"><button class="btn ghost" id="bkBtn">Backup &amp; restore</button></div>
+  <p class="note">Three stars on a level means the facts are learned, reliable and fluent, and it takes at least three separate days on purpose. That spacing is what makes facts stick. Bonus and Ascended stars are extra.</p>
+</div>
+
+<!-- LEVEL -->
+<div id="level" class="screen">
+  <button class="back" id="lvBack" style="text-align:left">&larr; Back</button>
+  <h1 id="lvTitle"></h1>
+  <div class="box"><div id="lvStars"></div></div>
+  <div class="box trickbox"><div class="tag">The trick</div><div class="t" id="lvTrick"></div><div class="visrow" id="lvVis" style="margin-top:8px"></div><div class="ex" id="lvEx"></div></div>
+  <button class="btn" id="lvPractice" style="margin-top:6px">Practice this level</button>
+  <div class="row" style="flex-direction:column;gap:8px">
+    <button class="btn ghost" id="lvSprint"></button>
+    <button class="btn ghost" id="lvAsc"></button>
+  </div>
+  <p class="note" id="lvNote"></p>
+</div>
+
+<!-- ROTE -->
+<div id="rote" class="screen">
+  <button class="back" id="roteBack" style="text-align:left">&larr; Back</button>
+  <h1>Rote practice</h1>
+  <p>Pick a number and drill it. Bonus stars are worth more for the numbers most people find hard. Each medal can be earned once.</p>
+  <label class="row" style="align-items:center;margin:2px 0"><input type="checkbox" id="inOrder" style="width:22px;height:22px"> <span>Times tables in order (skip-counting)</span></label>
+  <h2>Times tables · clear = 90% right first try, quick = 80% fast</h2><div class="grid4" id="roteX"></div>
+  <h2>Adding &amp; subtracting a number</h2><div class="grid4" id="roteA"></div>
+</div>
+
+<!-- MAP -->
+<div id="map" class="screen">
+  <button class="back" id="mapBack" style="text-align:left">&larr; Back</button>
+  <h1>Times table map</h1>
+  <p>Every fact from 2×2 to 12×12. 7×8 and 8×7 are the same fact, so the map mirrors itself. Tap a square for its trick.</p>
+  <div class="map" id="mapGrid"></div>
+  <div class="legend"><span><i class="m-1"></i>not seen</span><span><i class="m0"></i>missed</span><span><i class="m1"></i>learned</span><span><i class="m2"></i>reliable</span><span><i class="m3"></i>fluent</span></div>
+  <div class="box" id="mapDetail" style="margin-top:12px;display:none;text-align:center"></div>
+</div>
+
+<!-- PLAY -->
+<div id="play" class="screen">
+  <div class="top"><button class="back" id="quit">&larr; Exit</button>
+    <span class="tag" id="lvlName"></span>
+    <button class="back" id="revBtn" style="visibility:hidden;color:var(--accent)">&#9664; Review</button>
+    <span class="tag" id="counter"></span></div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="card" id="card"><div class="chip" id="chip"></div><div class="q" id="q"></div><div class="ans" id="typed"></div></div>
+  <div class="msg" id="msg"></div>
+  <div class="lower" id="lower">
+    <div class="keys" id="keys"></div>
+    <div class="panel" id="panel"><div id="pvis"></div><div class="ptxt" id="ptxt"></div><button class="btn" id="nextBtn">Next &rarr;</button></div>
+  </div>
+  <div class="rev" id="rev">
+    <div class="tag" id="revPos" style="text-align:center;margin-bottom:8px"></div>
+    <div class="card" id="revCard" style="flex:0 0 auto;min-height:120px"><div class="q" id="revQ" style="font-size:38px"></div><div class="ans" id="revA" style="min-height:0;font-size:26px;letter-spacing:.04em"></div></div>
+    <div class="revbody"><div id="revVis"></div><div class="ptxt" id="revTxt"></div></div>
+    <div class="row"><button class="btn ghost" id="revOlder">&larr; Older</button><button class="btn ghost" id="revNewer">Newer &rarr;</button></div>
+    <button class="btn" id="revClose">Back to question</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="screen">
+  <div class="big" id="emoji"></div>
+  <h1 id="rTitle" style="text-align:center"></h1>
+  <p id="rSub" style="text-align:center"></p>
+  <div class="box lines" id="rLines"></div>
+  <div class="box" id="rNew" style="display:none"></div>
+  <div class="box" id="rLook" style="display:none"><div class="tag">Take another look</div><div class="missed" id="rLookList"></div></div>
+  <div class="box warn" id="rBackup" style="display:none"><b>Back up your progress.</b> It takes ten seconds.<button class="btn sm" id="rBackupBtn" style="margin-top:8px">Backup &amp; restore</button></div>
+  <div style="margin-top:auto;padding-top:12px">
+    <button class="btn" id="doneBtn" style="margin-bottom:10px">Done</button>
+    <button class="btn ghost" id="replayBtn">Go again</button>
+  </div>
+</div>
+
+<!-- BACKUP -->
+<div id="backup" class="screen">
+  <button class="back" id="bkBack" style="text-align:left">&larr; Back</button>
+  <h1>Backup &amp; restore</h1>
+  <div class="box" id="bkStatus"></div>
+  <h2>Back up now</h2>
+  <p>The code below is your whole progress. Save it somewhere that is not this phone, such as Notes, Messages to yourself, or Files.</p>
+  <div class="row"><button class="btn" id="bkShare">Share / save</button><button class="btn ghost" id="bkCopy">Copy</button></div>
+  <div class="row"><button class="btn ghost" id="bkFile">Download as a file</button></div>
+  <textarea id="bkCode" readonly placeholder="Your backup code appears here"></textarea>
+  <h2>Restore from a backup</h2>
+  <textarea id="rsCode" placeholder="Paste a backup code here"></textarea>
+  <div class="row"><button class="btn ghost" id="rsCheck">Check backup</button></div>
+  <div id="rsInfo"></div>
+  <h2>Short progress code (to text to a parent)</h2>
+  <div class="code" id="pcOut"></div>
+  <div class="row"><button class="btn ghost sm" id="pcCopy">Copy</button><a class="btn sm" id="pcSms">Text it</a></div>
+  <input id="pcIn" type="text" placeholder="Parent: paste a progress code to check it" style="text-transform:uppercase">
+  <div class="row"><button class="btn ghost sm" id="pcCheck">Check code</button></div>
+  <div id="pcRes" style="line-height:1.5"></div>
+  <h2>Automatic cloud backup (optional)</h2>
+  <p>If you set up the small sync service (see the setup file), progress backs up by itself after every session. Leave this empty to skip.</p>
+  <input id="syUrl" type="url" placeholder="Sync address (https://…workers.dev)">
+  <input id="syKey" type="password" placeholder="Secret key" style="margin-top:8px">
+  <div class="row"><button class="btn ghost sm" id="sySave">Save &amp; sync now</button></div>
+  <div id="syInfo" class="note"></div>
+</div>
+
+<script>
+// ==== SETTINGS ===============================================================
+// Change SALT to anything you like. Progress codes only verify in copies with the same SALT.
+const SALT = "family-math-2026";
+const KEY = "mathcards5";
+const DAY_MIN = 12;           // cards answered in a day for it to count toward the streak
+
+// ==== UTIL ===================================================================
+const $ = id => document.getElementById(id);
+const rnd = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[rnd(0,arr.length-1)];
+const pad2 = n => String(n).padStart(2,"0");
+const range = (a,b) => { const r=[]; for(let i=a;i<=b;i++) r.push(i); return r; };
+const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const fmtDate = d => d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+let TODAY_OVERRIDE = null;   // only used by tests
+const today = () => TODAY_OVERRIDE || fmtDate(new Date());
+const cleanName = v => String(v).toUpperCase().replace(/[^A-Z]/g,"").slice(0,8);
+function fnv(s,seed){ let h=seed||2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h; }
+const star = (n,max=3) => "★".repeat(n)+"☆".repeat(max-n);
+function many(n,fn){ const seen=new Set(), out=[]; let g=0;
+  while(out.length<n&&g++<500){ const x=fn(); if(!seen.has(x.plain)){seen.add(x.plain);out.push(x);} }
+  while(out.length<n) out.push(fn()); return out; }
+
+// ==== STATE & SAFE STORAGE ====================================================
+// Layers: localStorage (instant) + IndexedDB mirror (survives some clears) + manual backup code + optional cloud sync.
+const blank = () => ({v:5,name:"",dates:{},facts:{},levels:{},sprint:{},asc:{},rote:{},session:null,
+  backup:{last:0,rev:0},sync:{url:"",key:"",last:0},rev:0,updated:0});
+let S = blank(), storageOK = true;
+const adopt = o => { S = Object.assign(blank(),o); };
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open("mfc",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbPut(v){ try{ const db=await idb(); db.transaction("kv","readwrite").objectStore("kv").put(v,"state"); }catch(e){} }
+async function idbGet(){ try{ const db=await idb(); return await new Promise(res=>{ const q=db.transaction("kv").objectStore("kv").get("state"); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }); }catch(e){ return null; } }
+function load(){
+  try{
+    const j=localStorage.getItem(KEY);
+    if(j) adopt(JSON.parse(j));
+    else { const o=JSON.parse(localStorage.getItem("mathcards3")||"null"); if(o){ S.name=o.name||""; (o.dates||[]).forEach(d=>S.dates[d]=DAY_MIN); } }
+  }catch(e){}
+}
+function save(noBump){
+  S.rev++; if(!noBump) S.updated=Date.now();
+  const j=JSON.stringify(S);
+  try{ localStorage.setItem(KEY,j); storageOK=true; }catch(e){ storageOK=false; }
+  idbPut(j);
+}
+function askPersist(){ try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} }
+
+function streakInfo(){
+  const ok=d=>(S.dates[fmtDate(d)]||0)>=DAY_MIN;
+  let n=0; const d=new Date(); if(!ok(d)) d.setDate(d.getDate()-1);
+  while(ok(d)){ n++; d.setDate(d.getDate()-1); }
+  const days=Object.keys(S.dates).filter(k=>S.dates[k]>=DAY_MIN).sort(); let best=0,run=0,prev=null;
+  days.forEach(k=>{ const t=new Date(k+"T12:00:00"); run = prev && Math.round((t-prev)/864e5)===1 ? run+1 : 1; prev=t; best=Math.max(best,run); });
+  return {n,best:Math.max(best,n)};
+}
+
+// ==== VISUALS =================================================================
+const tf = (n,m) => { let h='<div class="tf">'; for(let i=0;i<10;i++) h+=`<i class="${i<n?"b":i<n+m?"o":""}"></i>`; return h+"</div>"; };
+const hl = n => { const s=String(n); return s.slice(0,-1)+`<b class="hl">${s.slice(-1)}</b>`; };
+const GAP = '<span class="gap">?</span>';
+const visRow = a => a.length ? `<div class="visrow">${a.join("")}</div>` : "";
+// Dot array: rows of dots, split into coloured groups (5 + 2 shows "five groups plus two").
+const GROUPS = {2:[{n:2}],3:[{n:2},{n:1,k:"so"}],4:[{n:2},{n:2,k:"so"}],5:[{n:5},{n:5,k:"sx"}],6:[{n:5},{n:1,k:"so"}],
+  7:[{n:5},{n:2,k:"so"}],8:[{n:4},{n:4,k:"so"}],9:[{n:9},{n:1,k:"sx"}],10:[{n:10}],11:[{n:10},{n:1,k:"so"}],12:[{n:10},{n:2,k:"so"}]};
+const groupsFor = f => GROUPS[f] || [{n:10},{n:f-10,k:"so"}];
+function arr(rows,groups){
+  const cols=groups.reduce((s,g)=>s+g.n,0), gg=6;
+  const s=Math.max(7,Math.min(18,Math.floor((230-(groups.length-1)*gg)/cols),Math.floor(112/rows)));
+  const w=cols*s+(groups.length-1)*gg, h=rows*s; let x=0, svg=`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="dot array">`;
+  groups.forEach(g=>{ for(let c=0;c<g.n;c++) for(let r=0;r<rows;r++) svg+=`<circle cx="${x+c*s+s/2}" cy="${r*s+s/2}" r="${s*.36}" class="${g.k||"sa"}"/>`; x+=g.n*s+gg; });
+  return svg+"</svg>";
+}
+// The classic 9s fingers: fold finger n. Fingers left of it = tens, right of it = ones.
+function hands9(n){
+  const fw=22, gp=6, gap=24, H=104; let svg=`<svg viewBox="0 0 310 ${H}" width="310" height="${H}" role="img" aria-label="nine times fingers">`;
+  const xs=i=>(i-1)*(fw+gp)+(i>5?gap:0)+4;
+  for(let i=1;i<=10;i++){
+    const folded=i===n, h=folded?20:62, y=78-h, cls=folded?"fd":(i<n?"fu":"ff");
+    svg+=`<rect x="${xs(i)}" y="${y}" width="${fw}" height="${h}" rx="10" class="${cls}"/>`;
+  }
+  const mid=(a,b)=>(xs(a)+xs(b)+fw)/2;
+  if(n>1) svg+=`<text x="${mid(1,n-1)}" y="98" class="lt">${n-1} tens</text>`;
+  if(n<10) svg+=`<text x="${mid(n+1,10)}" y="98" class="lt">${10-n} ones</text>`;
+  return svg+"</svg>";
+}
+// Fingers for 6-10 times 6-10: raised fingers (n-5) add to tens, lowered fingers (10-n) multiply for ones.
+function hands6(x,y){
+  const fw=17, gp=5, gap=34, H=104; let svg=`<svg viewBox="0 0 250 ${H}" width="250" height="${H}" role="img" aria-label="finger multiplication">`;
+  [x,y].forEach((n,hi)=>{
+    const x0=hi*(5*(fw+gp)+gap)+4, up=n-5;
+    for(let i=0;i<5;i++){ const isUp=i<up, h=isUp?56:18; svg+=`<rect x="${x0+i*(fw+gp)}" y="${74-h}" width="${fw}" height="${h}" rx="8" class="${isUp?"fu":"fd"}"/>`; }
+    svg+=`<text x="${x0+(5*(fw+gp)-gp)/2}" y="96" class="lt">${n}</text>`;
+  });
+  return svg+"</svg>";
+}
+// 5s on a clock: the minute hand at n means 5 x n minutes.
+function clock5(n){
+  let svg=`<svg viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="clock">`+`<circle cx="60" cy="60" r="52" class="clk"/>`;
+  for(let i=1;i<=12;i++){ const a=i*Math.PI/6, cx=60+Math.sin(a)*42, cy=60-Math.cos(a)*42;
+    svg+= i===n ? `<circle cx="${cx}" cy="${cy}" r="9" class="sa"/><text x="${cx}" y="${cy+4}" class="st" style="fill:#fff;font-size:12px">${i}</text>` : `<circle cx="${cx}" cy="${cy}" r="2.6" class="cdot"/>`; }
+  const a=n*Math.PI/6; svg+=`<line x1="60" y1="60" x2="${60+Math.sin(a)*34}" y2="${60-Math.cos(a)*34}" class="chd"/>`;
+  svg+=`<text x="60" y="${n>=4&&n<=8?44:84}" class="lt">${5*n} min</text>`;
+  return svg+"</svg>";
+}
+
+// ==== ITEM BUILDERS ===========================================================
+// An "item" is one card. A "fact" (F[fid]) knows how to make fresh items of itself in different forms.
+const I = o => Object.assign({note:"",fast:3500,w:1,hard:false,vis:"",teach:"",fid:null},o);
+const fam = (a,b) => { const s=a+b; return a===b ? `${a} + ${b} = ${s}<br>${s} − ${a} = ${b}`
+  : `${a} + ${b} = ${s} · ${b} + ${a} = ${s}<br>${s} − ${a} = ${b} · ${s} − ${b} = ${a}`; };
+function bondItem(type,x,fid){
+  const y=10-x, vis=visRow([tf(x,y)]), t=`<b>${x} and ${y} are buddies!</b> They make 10.<br>${fam(x,y)}`;
+  if(type==="add") return I({fid,vis,teach:t,q:`${x} + ${y}`,plain:`${x} + ${y}`,a:10,fast:2500});
+  if(type==="gap") return I({fid,vis,teach:t,q:`${x} + ${GAP} = 10`,plain:`${x} + ? = 10`,a:y,fast:3000});
+  return I({fid,vis,q:`10 − ${x}`,plain:`10 − ${x}`,a:y,fast:3000,teach:`<b>10 − ${x} = ${y}</b>, because ${x} and ${y} are buddies.<br>${fam(x,y)}`});
+}
+const dblItem = (a,fid) => I({fid,q:`${a} + ${a}`,plain:`${a} + ${a}`,a:2*a,fast:3000,
+  teach:`<b>Double ${a} = ${2*a}.</b> Doubles are easy to spot.<br>Next door: ${a} + ${a+1} = ${2*a+1}.`});
+function teenAdd(a,b,hlOn,fid,hard){
+  const s=a+b, big=Math.max(a,b), small=Math.min(a,b), [x,y]=(hlOn||Math.random()<.5)?[a,b]:[b,a], f=hlOn?hl:String;
+  const near = a===b ? "" : Math.abs(a-b)===1 ? `<br>Near double: ${small} + ${small} = ${2*small}, plus 1 = ${s}.` : "";
+  return I({fid,hard,q:`${f(x)} + ${f(y)}`,plain:`${x} + ${y}`,a:s,fast:4000,vis:visRow([tf(big,10-big)]),
+    teach:`<b>Make a 10:</b> ${big} + ${10-big} = 10, then 10 + ${small-(10-big)} = ${s}.${near}<br>${s} − ${small} = ${big} · ${s} − ${big} = ${small}`});
+}
+const teenGap = (a,b,fid,hard) => I({fid,hard,q:`${a} + ${GAP} = ${a+b}`,plain:`${a} + ? = ${a+b}`,a:b,fast:4500,vis:visRow([tf(Math.max(a,b),10-Math.max(a,b))]),
+  teach:`<b>${a} + ${b} = ${a+b}.</b> Make a 10: ${Math.max(a,b)} + ${10-Math.max(a,b)} = 10, then ${Math.min(a,b)-(10-Math.max(a,b))} more.<br>${fam(a,b)}`});
+const teenSub = (s,b,hlOn,fid,hard) => { const f=hlOn?hl:String;
+  return I({fid,hard,q:`${f(s)} − ${f(b)}`,plain:`${s} − ${b}`,a:s-b,fast:4500,
+    teach:`<b>Count up through 10:</b> ${b} to 10 is ${10-b}, then 10 to ${s} is ${s-10}. ${10-b} + ${s-10} = ${s-b}.<br>Check: ${s-b} + ${b} = ${s}.`}); };
+const extAdd = (a,b,t,fid,hard) => { const n=t*10+a, s=a+b;
+  return I({fid,hard,q:`${hl(n)} + ${hl(b)}`,plain:`${n} + ${b}`,a:n+b,fast:6000,note:`Same ones as ${a} + ${b}`,
+    teach:`<b>${a} + ${b} = ${s}</b>, so <b>${n} + ${b} = ${n+b}</b>.<br>Same ones digit (${s%10}). Only the tens change.`}); };
+const extSub = (s,b,t,fid,hard) => { const n=t*10+(s-10);
+  return I({fid,hard,q:`${hl(n)} − ${hl(b)}`,plain:`${n} − ${b}`,a:n-b,fast:6000,note:`Same ones as ${s} − ${b}`,
+    teach:`<b>${s} − ${b} = ${s-b}</b>, so <b>${n} − ${b} = ${n-b}</b>.<br>Same ones digit (${s-b}). The tens drop by one.`}); };
+const easyAdd = (a,b) => { const s=a+b,big=Math.max(a,b),small=Math.min(a,b);
+  return I({q:`${a} + ${b}`,plain:`${a} + ${b}`,a:s,fast:3000,vis:visRow([tf(a,b)]),teach:`<b>Count on from the bigger number:</b> ${big}, then ${small} more is ${s}.`}); };
+const easySub = (s,b) => I({q:`${s} − ${b}`,plain:`${s} − ${b}`,a:s-b,fast:3000,vis:visRow([tf(b,s-b)]),teach:`<b>Think:</b> ${b} + ${s-b} = ${s}, so ${s} − ${b} = ${s-b}.`});
+function genAdd(a,b){ const s=a+b, lo=Math.min(a,b), hi=Math.max(a,b);
+  if(s<10) return easyAdd(a,b);
+  if(s===10) return bondItem("add",a,`b:${lo}-${hi}`);
+  const hard=lo>=6&&s>=14; return teenAdd(a,b,false,`t:${lo}-${hi}`,hard); }
+function genSub(s,b){ const o=s-b, lo=Math.min(b,o), hi=Math.max(b,o);
+  if(s<10) return easySub(s,b);
+  if(s===10) return bondItem("sub",b,`b:${lo}-${hi}`);
+  return teenSub(s,b,false,`t:${lo}-${hi}`,lo>=6&&s>=14); }
+
+// Multiplication
+const HARD_X = new Set(["x:6×6","x:6×7","x:6×8","x:6×9","x:7×7","x:7×8","x:7×9","x:7×12","x:8×8","x:8×9","x:8×12","x:11×11","x:11×12","x:12×12"]);
+const RANK=[10,2,5,11,9,4,3,12,6,8,7,13,14,15];
+const rk = n => { const i=RANK.indexOf(n); return i<0?99:i; };
+function mh(f,b){
+  const m=f*b;
+  switch(f){
+    case 2: return `<b>Double ${b}:</b> ${b} + ${b} = ${m}.`;
+    case 3: return `<b>Double ${b} = ${2*b}</b>, then one more ${b} = ${m}.`;
+    case 4: return `<b>Double ${b} = ${2*b}</b>, double again = ${m}.`;
+    case 5: return `<b>10 × ${b} = ${10*b}</b>, and half of that is ${m}.`;
+    case 6: return `<b>5 × ${b} = ${5*b}</b>, plus one more ${b} = ${m}.`;
+    case 7: return `<b>5 × ${b} = ${5*b}</b>, plus 2 × ${b} = ${2*b}. Total ${m}.`;
+    case 8: return `<b>Double ${b} = ${2*b}</b>, again = ${4*b}, again = ${m}.`;
+    case 9: return `<b>10 × ${b} = ${10*b}</b>, minus ${b} = ${m}.`;
+    case 10: return `<b>Add a zero:</b> ${b} becomes ${m}.`;
+    case 11: return `<b>10 × ${b} = ${10*b}</b>, plus ${b} = ${m}.`;
+    case 12: return `<b>10 × ${b} = ${10*b}</b>, plus 2 × ${b} = ${2*b}. Total ${m}.`;
+    default: return `<b>Split it:</b> 10 × ${b} = ${10*b}, plus ${f-10} × ${b} = ${(f-10)*b}. Total ${m}.`;
+  }
+}
+function mulItem(x,y,fid,o={}){
+  let f=x,b=y; if(rk(y)<rk(x)){ f=y; b=x; }
+  const m=f*b, [p,q]=(o.fixed||Math.random()<.5)?[x,y]:[y,x];
+  let extra="";
+  if(f===9&&b<=10) extra=`<br>Check: ${String(m).split("").join(" + ")} = 9, and the tens digit is ${b-1}.`;
+  else if(f===5) extra=`<br>×5 answers always end in 0 or 5.`;
+  else if(f===11&&b<=9) extra=`<br>Shortcut: 11 × ${b} = ${b}${b}.`;
+  else if(f===3) extra=`<br>Pattern: the digits of a ×3 answer add to 3, 6 or 9.`;
+  else if(f===6&&b%2===0) extra=`<br>Pattern: 6 × an even number ends in that same digit (…${m%10}).`;
+  else if(f===8) extra=`<br>Pattern: the ones digits of the 8s count down 8, 6, 4, 2, 0.`;
+  if(Math.min(x,y)===7&&Math.max(x,y)===8) extra+=`<br>Memory: 5, 6, 7, 8 → 56 = 7 × 8.`;
+  const both68 = x>=6&&x<=8&&y>=6&&y<=8;
+  let imgs=[];
+  if(f===9&&b<=10) imgs=[hands9(b)];
+  else if(f===5) imgs=[clock5(b)];
+  else if(both68) { imgs=[hands6(x,y),arr(b,groupsFor(f))];
+    extra+=`<br>Fingers: ${x-5} + ${y-5} up = ${x+y-10} tens (${(x+y-10)*10}), ${10-x} × ${10-y} down = ${(10-x)*(10-y)}. Total ${m}.`; }
+  else imgs=[arr(b,groupsFor(f))];
+  return I({fid,q:`${p} × ${q}`,plain:`${p} × ${q}`,a:m,fast:m>150?9000:4000,hard:HARD_X.has(fid),vis:visRow(imgs),
+    teach:`${mh(f,b)}${extra}<br>${y} × ${x} is the same fact.`});
+}
+
+// Stretch ("Ascended") items. Not tracked as facts.
+const mulBig = (n,f) => { const t=Math.floor(n/10)*10, o=n%10;
+  return I({q:`${n} × ${f}`,plain:`${n} × ${f}`,a:n*f,fast:12000,hard:true,teach:`<b>Split ${n}:</b> ${t} × ${f} = ${t*f}, ${o} × ${f} = ${o*f}. Total ${n*f}.`}); };
+const mulDouble20 = n => I({q:`${n} × 20`,plain:`${n} × 20`,a:n*20,fast:9000,hard:true,teach:`<b>Double ${n} = ${2*n}</b>, then add a zero: ${n*20}.`});
+const mulHalf5 = n => I({q:`${n} × 5`,plain:`${n} × 5`,a:n*5,fast:9000,hard:true,teach:`<b>${n} × 10 = ${n*10}</b>, and half of that is ${n*5}.`});
+const mulMinus9 = n => I({q:`${n} × 9`,plain:`${n} × 9`,a:n*9,fast:10000,hard:true,teach:`<b>${n} × 10 = ${n*10}</b>, minus ${n} = ${n*9}.`});
+const chunkAddT = (a,b)=>{ const tb=Math.floor(b/10)*10, ob=b%10;
+  return ob===0 ? `<b>Jump by tens:</b> ${a} + ${tb} = ${a+b}.` : `<b>Jump by tens:</b> ${a} + ${tb} = ${a+tb}.<br><b>Then ones:</b> ${a+tb} + ${ob} = ${a+b}.`; };
+const chunkSubT = (a,b)=>{ const tb=Math.floor(b/10)*10, ob=b%10;
+  return ob===0 ? `<b>Jump back by tens:</b> ${a} − ${tb} = ${a-b}.` : `<b>Jump back by tens:</b> ${a} − ${tb} = ${a-tb}.<br><b>Then ones:</b> ${a-tb} − ${ob} = ${a-b}.`; };
+const chunkAdd = (a,b)=> I({q:`${a} + ${b}`,plain:`${a} + ${b}`,a:a+b,fast:9000,hard:true,teach:chunkAddT(a,b)});
+const chunkSub = (a,b)=> I({q:`${a} − ${b}`,plain:`${a} − ${b}`,a:a-b,fast:9000,hard:true,teach:chunkSubT(a,b)});
+const comp100 = (type,n) => { const c=100-n, o=n%10, t=Math.floor(n/10);
+  const teach=`<b>${n} + ${c} = 100.</b> The ones make 10 (${o} + ${(10-o)%10}) and the tens make 9 (${t} + ${9-t}).`;
+  return type==="sub" ? I({q:`100 − ${n}`,plain:`100 − ${n}`,a:c,fast:7000,hard:true,teach})
+                      : I({q:`${n} + ${GAP} = 100`,plain:`${n} + ? = 100`,a:c,fast:7000,hard:true,teach}); };
+const dblBig = n => I({q:`${n} + ${n}`,plain:`${n} + ${n}`,a:2*n,fast:6000,hard:true,teach:`<b>Double ${n}:</b> ${Math.floor(n/10)*10} + ${Math.floor(n/10)*10} = ${Math.floor(n/10)*20}, ${n%10} + ${n%10} = ${2*(n%10)}. Total ${2*n}.`});
+function crossTen(){
+  if(Math.random()<.5){ const o=rnd(4,9), n=rnd(2,8)*10+o, d=rnd(11-o,9); const toTen=10-o;
+    return I({q:`${n} + ${d}`,plain:`${n} + ${d}`,a:n+d,fast:6000,hard:true,teach:`<b>Up to the next ten:</b> ${n} + ${toTen} = ${n+toTen}, then ${d-toTen} more = ${n+d}.`}); }
+  const o=rnd(1,5), n=rnd(3,9)*10+o, d=rnd(o+1,9);
+  return I({q:`${n} − ${d}`,plain:`${n} − ${d}`,a:n-d,fast:6000,hard:true,teach:`<b>Down to the ten:</b> ${n} − ${o} = ${n-o}, then ${d-o} more = ${n-d}.`}); }
+
+// ==== FACTS (what gets tracked) ===============================================
+const F = {};
+const TEEN_PAIRS=(()=>{const r=[];for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)if(a+b>=11)r.push([a,b]);return r;})();
+range(1,5).forEach(a=>{ const fid=`b:${a}-${10-a}`;
+  F[fid]={fid,make:()=>[bondItem(pick(["add","add","gap","sub"]),pick([a,10-a]),fid)]}; });
+range(1,10).forEach(a=>{ const fid=`d:${a}`; F[fid]={fid,make:()=>[dblItem(a,fid)]}; });
+TEEN_PAIRS.forEach(([a,b])=>{ const fid=`t:${a}-${b}`, hard=a>=6&&a+b>=14, s=a+b;
+  F[fid]={fid,make:()=>{ const r=Math.random();
+    if(r<.4) return [teenAdd(a,b,false,fid,hard)];
+    if(r<.65){ const [x,y]=Math.random()<.5?[a,b]:[b,a]; return [teenGap(x,y,fid,hard)]; }
+    return [teenSub(s,pick([a,b]),false,fid,hard)]; }}; });
+TEEN_PAIRS.forEach(([a,b])=>{ const fid=`so:${a}-${b}`, hard=a>=6&&a+b>=14, s=a+b;
+  F[fid]={fid,make:()=> Math.random()<.5 ? [teenAdd(a,b,true,fid,hard),extAdd(a,b,rnd(1,8),fid,hard)]
+                                        : (()=>{ const bb=pick([a,b]); return [teenSub(s,bb,true,fid,hard),extSub(s,bb,rnd(2,9),fid,hard)]; })()}; });
+range(2,12).forEach(x=>range(x,12).forEach(y=>{ const fid=`x:${x}×${y}`; F[fid]={fid,make:()=>[mulItem(x,y,fid)]}; }));
+
+const tabFids = fs => { const s=new Set(); fs.forEach(f=>range(2,12).forEach(b=>s.add(`x:${Math.min(f,b)}×${Math.max(f,b)}`))); return [...s]; };
+const stretchSet = fn => () => many(12,fn);
+const LV = [
+ {id:"a1",sec:"add",n:"10-buddies & doubles",
+  fids:[...range(1,5).map(a=>`b:${a}-${10-a}`),...range(1,10).map(a=>`d:${a}`)],
+  trick:"Some numbers are buddies: together they make 10. 1+9, 2+8, 3+7, 4+6, 5+5. Know them without counting. They work forwards (7 + 3), with a gap (7 + ? = 10) and backwards (10 − 7). Doubles are easy to spot too.",
+  vis:()=>[tf(7,3)], ex:"7 + 3 = 10<br>7 + ? = 10 → 3<br>10 − 7 = 3",
+  ascDesc:"Buddies of 100 (63 + ? = 100) and doubles of 2-digit numbers.",
+  stretch:stretchSet(()=>{ const r=Math.random(); if(r<.35) return comp100("sub",rnd(11,89)); if(r<.7) return comp100("gap",rnd(11,89)); return dblBig(rnd(12,49)); })},
+ {id:"a2",sec:"add",n:"Buddies to 20",
+  fids:TEEN_PAIRS.map(([a,b])=>`t:${a}-${b}`),
+  trick:"Big numbers hide buddies. For 8 + 5: 8 needs 2 to make 10. Take 2 from the 5. Now it is 10 + 3 = 13. Backwards, 13 − 8: count up from 8 to 10 (that is 2), then to 13 (that is 3). 2 + 3 = 5.",
+  vis:()=>[tf(8,2)], ex:"8 + 5 → 8 + 2 = 10<br>10 + 3 = 13<br>13 − 8 → 2 + 3 = 5",
+  ascDesc:"Crossing a ten with 2-digit numbers (38 + 7, 52 − 8).", stretch:stretchSet(crossTen)},
+ {id:"a3",sec:"add",n:"Same ones power",
+  fids:TEEN_PAIRS.map(([a,b])=>`so:${a}-${b}`),
+  trick:"Spot the same ones! Once you know 7 + 8 = 15, you also know 57 + 8 = 65. The ones digit stays the same. Only the tens change. Subtracting works too: 15 − 8 = 7, so 65 − 8 = 57.",
+  vis:()=>[], ex:`${hl(7)} + ${hl(8)} = 15<br>${hl(57)} + ${hl(8)} = 65<br>${hl(15)} − ${hl(8)} = 7<br>${hl(65)} − ${hl(8)} = 57`,
+  ascDesc:"2-digit plus and minus 2-digit by chunking (47 + 36, 83 − 36).",
+  stretch:stretchSet(()=>{ if(Math.random()<.5){ const a=rnd(12,68),b=rnd(11,Math.min(60,99-a)); return chunkAdd(a,b); } const a=rnd(40,99),b=rnd(11,a-8); return chunkSub(a,b); })},
+ {id:"x2",sec:"mul",n:"×2 and ×10",fids:tabFids([2,10]),
+  trick:"×2 is a double. ×10 adds a zero. These two give you a lot of the table for free, and they are the building blocks for everything else.",
+  vis:()=>[arr(7,groupsFor(2))], ex:"2 × 7 = 14<br>10 × 7 = 70",
+  ascDesc:"2-digit × 2 and × 20 (23 × 2, 35 × 20).",
+  stretch:stretchSet(()=> Math.random()<.5 ? mulBig(rnd(12,49),2) : mulDouble20(rnd(12,49)))},
+ {id:"x5",sec:"mul",n:"×5",fids:tabFids([5]),
+  trick:"×5 is half of ×10, and the answers end in 0 or 5. It is also the clock: the minute hand on the 7 means 35 minutes, which is 5 × 7.",
+  vis:()=>[clock5(7)], ex:"5 × 8 → 10 × 8 = 80 → half is 40<br>5 × 7 = 35 (hand on the 7)",
+  ascDesc:"2-digit × 5 (46 × 5 = half of 460).", stretch:stretchSet(()=>mulHalf5(rnd(12,49)))},
+ {id:"x34",sec:"mul",n:"×3 and ×4",fids:tabFids([3,4]),
+  trick:"×4 is double, double. ×3 is a double plus one more. Pattern spotters: the digits of any ×3 answer add to 3, 6 or 9.",
+  vis:()=>[arr(7,groupsFor(4)),arr(7,groupsFor(3))], ex:"4 × 7 → 14 → 28<br>3 × 7 → 14 + 7 = 21 (2 + 1 = 3)",
+  ascDesc:"2-digit × 3 and × 4 (14 × 3, 23 × 4).", stretch:stretchSet(()=>mulBig(rnd(12,39),pick([3,4])))},
+ {id:"x6",sec:"mul",n:"×6",fids:tabFids([6]),
+  trick:"×6 is five groups plus one more group. The dots show it: the blue part is the 5s you already know, the orange part is one extra. Pattern: 6 × an even number ends in that same digit (6 × 4 = 24, 6 × 8 = 48).",
+  vis:()=>[arr(7,groupsFor(6))], ex:"6 × 7 = 5 × 7 + 7 = 35 + 7 = 42<br>6 × 8 = 48 (even → ends in 8)",
+  ascDesc:"2-digit × 6 and 6 × 13 to 15.", stretch:stretchSet(()=>mulBig(rnd(12,29),6))},
+ {id:"x9",sec:"mul",n:"×9",fids:tabFids([9]),
+  trick:"The finger trick for 9 × 1 to 9 × 10: hold up all ten fingers and fold down finger number n. Fingers to the left of it are the tens, fingers to the right are the ones. Pattern: the digits of every ×9 answer add to 9.",
+  vis:()=>[hands9(7)], ex:"9 × 7: fold finger 7<br>6 on the left, 3 on the right → 63<br>Or: 10 × 7 − 7 = 63",
+  ascDesc:"2-digit × 9 (n × 10, take away n).", stretch:stretchSet(()=>mulMinus9(rnd(12,40)))},
+ {id:"x1112",sec:"mul",n:"×11 and ×12",fids:tabFids([11,12]),
+  trick:"×11 up to 9 repeats the digit (11 × 7 = 77). Past that, use 10 and 1: 11 × 12 = 120 + 12 = 132. ×12 is ×10 plus ×2: 12 × 7 = 70 + 14 = 84.",
+  vis:()=>[arr(7,groupsFor(12))], ex:"11 × 7 = 77<br>12 × 7 = 70 + 14 = 84<br>11 × 12 = 120 + 12 = 132",
+  ascDesc:"×11 and ×12 with 13 to 25.", stretch:stretchSet(()=>mulBig(rnd(13,25),pick([11,12])))},
+ {id:"x78",sec:"mul",n:"×7 and ×8",fids:tabFids([7,8]),
+  trick:"These are the ones most people find hardest, so use what you know. ×7 is five groups plus two. ×8 is double, double, double. For the hardest six (6×6, 6×7, 6×8, 7×7, 7×8, 8×8) there is a finger trick: raised fingers make the tens, lowered fingers multiply for the ones. And: 5, 6, 7, 8 → 56 = 7 × 8.",
+  vis:()=>[hands6(7,8),arr(8,groupsFor(7))], ex:"7 × 8: up 2 + 3 = 5 tens = 50<br>down 3 × 2 = 6 → 56<br>8 × 7 → 14 → 28 → 56",
+  ascDesc:"2-digit × 7 and × 8.", stretch:stretchSet(()=>mulBig(rnd(12,29),pick([7,8])))},
+];
+LV.forEach(L=>{ L.fids=[...new Set(L.fids)]; });
+const LV_BY = id => LV.find(l=>l.id===id);
+const ROTE_W = {x:{2:1,10:1,5:1,3:2,4:2,9:2,11:2,6:3,12:3,8:3,7:3}, a:{2:1,3:1,4:1,5:1,6:2,7:3,8:3,9:2}};
+
+// ==== PROGRESS MATH ===========================================================
+function lvlProg(L){
+  let a=0,b=0,c=0,msum=0; L.fids.forEach(id=>{ const m=(S.facts[id]||{}).m||0; msum+=m; if(m>=1)a++; if(m>=2)b++; if(m>=3)c++; });
+  const n=L.fids.length, need=Math.ceil(n*.85);
+  return {n,a,b,c,need,stars:(a>=need?1:0)+(b>=need?1:0)+(c>=need?1:0),pct:Math.round(msum/(3*n)*100)};
+}
+const earned = L => Math.max(S.levels[L.id]||0, lvlProg(L).stars);
+function ratchet(){ const ch=[]; LV.forEach(L=>{ const p=lvlProg(L).stars, o=S.levels[L.id]||0; if(p>o){ S.levels[L.id]=p; ch.push({L,from:o,to:p}); } }); return ch; }
+const coreStars = (st=S) => LV.reduce((s,L)=>s+(st.levels[L.id]||0),0);
+const roteStars = (st=S) => Object.keys(st.rote).reduce((s,k)=>{ const w=ROTE_W[k[0]][k.slice(1)]||1, r=st.rote[k]; return s+(r.clear?w:0)+(r.quick?w:0); },0);
+const bonusStars = (st=S) => Object.keys(st.sprint).filter(k=>st.sprint[k]).length + roteStars(st);
+const ascStars = (st=S) => Object.keys(st.asc).filter(k=>st.asc[k]).length;
+const hasProgress = (st=S) => Object.keys(st.facts).length>0;
+
+// ==== SESSION BUILDING ========================================================
+function wOf(fid,boost){
+  const r=S.facts[fid]||{m:0,miss:0}; let w=(3-r.m)+.6;
+  if(r.m>=3) w=.4; if(r.last===today()) w*=.12; if(r.miss>0&&r.m<3) w*=1.4;
+  return w*(boost||1);
+}
+function pickFacts(fids,nItems,boostFn,singles){
+  const pool=fids.slice(), out=[]; let count=0,guard=0;
+  while(count<nItems&&pool.length&&guard++<4000){
+    const ws=pool.map(f=>wOf(f,boostFn&&boostFn(f))), tot=ws.reduce((a,b)=>a+b,0); let r=Math.random()*tot,i=0;
+    for(;i<pool.length;i++){ r-=ws[i]; if(r<=0) break; }
+    const fid=pool.splice(Math.min(i,pool.length-1),1)[0], u=F[fid].make();
+    out.push(singles?[u[0]]:u); count+=singles?1:u.length;
+  }
+  return out;
+}
+function focusSet(){ const s=new Set(); LV.filter(L=>earned(L)<3).slice(0,2).forEach(L=>L.fids.forEach(f=>s.add(f))); return s; }
+function buildToday(){
+  const all=[...new Set(LV.flatMap(L=>L.fids))], focus=focusSet();
+  const units=shuffle(pickFacts(all,24,f=>focus.has(f)?3:1));
+  return units.flatMap(u=>u.map((it,i)=> (!focus.has(it.fid)&&i===0&&focus.size) ? Object.assign(it,{review:true}) : it));
+}
+const buildLevel = L => shuffle(pickFacts(L.fids,Math.min(20,L.fids.length))).flat();
+const buildSprint = L => shuffle(pickFacts(L.fids,12,null,true)).flat();
+function buildRote(kind,n,inOrder){
+  if(kind==="x"){ const items=range(2,12).map(b=>mulItem(n,b,`x:${Math.min(n,b)}×${Math.max(n,b)}`,{fixed:inOrder})); return inOrder?items:shuffle(items); }
+  const items=[]; range(2,9).forEach(b=>{ items.push(genAdd(n,b)); items.push(genSub(n+b,n)); });
+  return inOrder?items:shuffle(items);
+}
+
+// ==== SCREENS =================================================================
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id)); }
+function resumable(){ const s=S.session; return s && s.date===today() && s.pos<s.queue.length ? s : null; }
+function ago(ts){ if(!ts) return "never"; const d=(Date.now()-ts)/864e5; return d<1?"today":d<2?"yesterday":Math.floor(d)+" days ago"; }
+function needBackup(){ return hasProgress() && (Date.now()-S.backup.last)/864e5>=3; }
+
+function lvlCard(L){
+  const p=lvlProg(L), e=earned(L), b=document.createElement("button");
+  b.className="lvl"+(e===3?" full":"");
+  b.innerHTML=`<span style="flex:1"><b>${L.n}</b><small>${p.a} of ${p.n} facts learned</small><div class="meter"><i style="width:${p.pct}%"></i></div></span>`+
+    `<span><div class="stars">${star(e)}</div><div class="xs"><span class="${S.sprint[L.id]?"on":""}">◆</span> <span class="${S.asc[L.id]?"on":""}">✦</span></div></span>`;
+  b.onclick=()=>openLevel(L.id); return b;
+}
+function renderHome(){
+  $("nameIn").value=S.name;
+  const st=streakInfo(), cnt=S.dates[today()]||0;
+  $("streak").textContent = st.n>0 ? `🔥 ${st.n}-day streak${st.best>st.n?` (best ${st.best})`:""}` : "No streak yet. Answer 12 cards in a day to start one.";
+  const r=resumable();
+  $("todayBox").innerHTML=`<div class="tag">Today</div><h3>${cnt} card${cnt===1?"":"s"} so far${cnt>=DAY_MIN?" ✓ streak safe":` · ${Math.max(0,DAY_MIN-cnt)} more keeps the streak`}</h3>`+
+    `<p style="margin:0 0 10px">${r?"You have an unfinished session from today.":"A mixed set of 24 cards, aimed at what you need most. About 8 minutes."}</p>`+
+    `<button class="btn" id="goToday">${r?`Resume (${r.pos} answered)`:"Today's practice"}</button>`;
+  $("goToday").onclick = r ? resumeSession : ()=>beginToday();
+  $("bkBanner").innerHTML = cloudOffer ? `<div class="box warn"><b>The cloud has newer progress</b><br>${summary(cloudOffer.state)}<button class="btn sm" id="cloudUse" style="margin-top:8px">Use the cloud copy</button> <button class="btn sm ghost" id="cloudNo" style="margin-top:8px">Keep this device's</button></div>`
+    : !storageOK ? `<div class="box warn"><b>This browser is not saving.</b> Use Backup &amp; restore after every session, or open the game as a Home Screen app.</div>`
+    : needBackup() ? `<div class="box warn"><b>Backup due.</b> Last backup: ${ago(S.backup.last)}. <button class="btn sm" id="bkNow" style="margin-top:8px">Back up now</button></div>` : "";
+  if($("bkNow")) $("bkNow").onclick=openBackup;
+  if($("cloudUse")){ $("cloudUse").onclick=()=>{ replaceWith(cloudOffer.state); cloudOffer=null; renderHome(); };
+    $("cloudNo").onclick=()=>{ S.updated=Date.now(); save(true); cloudOffer=null; renderHome(); }; }
+  $("totals").innerHTML=`<div><b>${coreStars()}<span style="font-size:13px;color:var(--muted)">/${LV.length*3}</span></b><small>★ Core</small></div>`+
+    `<div><b>${bonusStars()}</b><small>◆ Bonus</small></div><div><b>${ascStars()}<span style="font-size:13px;color:var(--muted)">/${LV.length}</span></b><small>✦ Ascended</small></div>`;
+  $("lvAdd").innerHTML=""; $("lvMul").innerHTML="";
+  LV.forEach(L=>$(L.sec==="add"?"lvAdd":"lvMul").appendChild(lvlCard(L)));
+}
+function home(){ renderHome(); show("home"); }
+function needName(){
+  const name=cleanName($("nameIn").value)||S.name;
+  if(!name){ $("nameIn").focus(); $("nameIn").style.borderColor="var(--bad)"; return false; }
+  $("nameIn").style.borderColor=""; if(name!==S.name){ S.name=name; save(); } askPersist(); return true;
+}
+
+// ---- level screen
+let curLevel=null;
+function openLevel(id){
+  const L=LV_BY(id); curLevel=L; const p=lvlProg(L), e=earned(L);
+  $("lvTitle").textContent=L.n;
+  const row=(got,label,done,txt)=>`<div class="srow ${got?"got":""}"><span class="s">★</span><span style="flex:1"><b>${label}</b><br><small class="note">${txt}</small></span><b>${done}/${p.n}</b></div>`;
+  $("lvStars").innerHTML=
+    row(e>=1,"Learned",p.a,`Right at least once. Needs ${p.need}.`)+
+    row(e>=2,"Reliable",p.b,`Right on two different days. Needs ${p.need}.`)+
+    row(e>=3,"Fluent",p.c,`Right and quick on a third day. Needs ${p.need}.`);
+  $("lvTrick").textContent=L.trick; $("lvVis").innerHTML=L.vis().join(""); $("lvEx").innerHTML=L.ex;
+  $("lvPractice").onclick=()=>{ if(needName()) startSession({kind:"level",title:L.n,items:buildLevel(L),retry:true,levelId:L.id}); };
+  $("lvSprint").textContent=`◆ Bonus sprint ${S.sprint[L.id]?"· earned ✓":""}`;
+  $("lvSprint").onclick=()=>{ if(needName()) startSession({kind:"sprint",title:`◆ Sprint · ${L.n}`,items:buildSprint(L),retry:false,levelId:L.id}); };
+  $("lvAsc").textContent=`✦ Ascended ${S.asc[L.id]?"· earned ✓":""}`;
+  $("lvAsc").onclick=()=>{ if(needName()) startSession({kind:"asc",title:`✦ Ascended · ${L.n}`,items:L.stretch(),retry:false,levelId:L.id}); };
+  $("lvNote").innerHTML=`<b>◆ Sprint:</b> 12 cards from this level. Needs all but one right and all but two quick.<br><b>✦ Ascended:</b> ${L.ascDesc} 12 cards, needs 10 right the first time, no time limit.<br>Best saved for after the three stars.`;
+  show("level");
+}
+
+// ---- rote screen
+function openRote(){
+  const mk=(kind,n)=>{ const k=kind+n, r=S.rote[k]||{}, w=ROTE_W[kind][n], got=(r.clear?w:0)+(r.quick?w:0), b=document.createElement("button");
+    b.className="chip2"+(r.clear&&r.quick?" full":""); b.innerHTML=`<b>${kind==="x"?"×":"+"}${n}</b><small>${got}/${2*w} ★${r.clear?" ✓":""}${r.quick?"⚡":""}</small>`;
+    b.onclick=()=>{ if(!needName()) return; const io=$("inOrder").checked;
+      startSession({kind:"rote",title:`Rote · ${kind==="x"?"×":"+"}${n}`,items:buildRote(kind,n,io),retry:true,roteKey:k}); };
+    return b; };
+  $("roteX").innerHTML=""; $("roteA").innerHTML="";
+  range(2,12).forEach(n=>$("roteX").appendChild(mk("x",n))); range(2,9).forEach(n=>$("roteA").appendChild(mk("a",n)));
+  show("rote");
+}
+
+// ---- map screen
+function openMap(){
+  const g=$("mapGrid"); g.innerHTML="";
+  g.appendChild(Object.assign(document.createElement("b"),{textContent:"×"}));
+  range(2,12).forEach(n=>g.appendChild(Object.assign(document.createElement("b"),{textContent:n})));
+  g.style.gridTemplateColumns="repeat(12,1fr)";
+  range(2,12).forEach(r=>{ g.appendChild(Object.assign(document.createElement("b"),{textContent:r}));
+    range(2,12).forEach(c=>{ const fid=`x:${Math.min(r,c)}×${Math.max(r,c)}`, f=S.facts[fid], cls=!f?"m-1":f.m===0?"m0":"m"+f.m;
+      const i=document.createElement("i"); i.className=cls; i.textContent=r*c;
+      i.onclick=()=>{ const it=mulItem(r,c,fid,{fixed:true}); const d=$("mapDetail"); d.style.display="block";
+        d.innerHTML=`<div style="font-size:26px;font-weight:800">${r} × ${c} = ${r*c}</div>${it.vis}<div class="ptxt" style="overflow:visible">${it.teach}</div>`; };
+      g.appendChild(i); }); });
+  $("mapDetail").style.display="none"; show("map");
+}
+
+// ==== PLAY ====================================================================
+let G=null, timer=null;
+const PERSIST_KINDS=["today","level","rote"];
+function beginToday(){ if(needName()) startSession({kind:"today",title:"Today",items:buildToday(),retry:true}); }
+function startSession(spec){
+  G=Object.assign({},spec,{queue:spec.items,pos:0,first:0,total:spec.items.length,missed:[],slow:[],input:"",busy:false,streak:0,hist:[],
+    t:{acc:0,quick:0,hard:0,fixed:0,pts:0}, stars0:JSON.parse(JSON.stringify(S.levels)), rote0:JSON.stringify(S.rote)});
+  delete G.items; $("lvlName").textContent=G.title; show("play"); nextQ();
+}
+function resumeSession(){
+  const s=S.session; if(!s||!needName()) return;
+  G=Object.assign({},s,{input:"",busy:false,streak:0,hist:[]}); $("lvlName").textContent=G.title; show("play"); nextQ();
+}
+function snap(nextPos){
+  if(!PERSIST_KINDS.includes(G.kind)) return;
+  const keep={kind:G.kind,title:G.title,retry:G.retry,levelId:G.levelId,roteKey:G.roteKey,queue:G.queue,pos:nextPos,first:G.first,total:G.total,
+    missed:G.missed,slow:G.slow,t:G.t,stars0:G.stars0,rote0:G.rote0,date:today()};
+  S.session=keep;
+}
+function drawTyped(){ const len=String(G.cur.a).length, t=G.input;
+  $("typed").innerHTML = t + `<span class="dash">${"–".repeat(Math.max(0,len-t.length))}</span>`; }
+function nextQ(){
+  clearTimeout(timer);
+  if(G.pos>=G.queue.length) return finish();
+  G.cur=G.queue[G.pos]; G.input=""; G.busy=false; G.t0=Date.now();
+  $("card").className="card"; $("lower").classList.remove("show");
+  $("q").innerHTML=G.cur.q;
+  $("chip").textContent = G.cur.retry ? "Try it again" : G.cur.review ? "Review" : G.cur.note;
+  $("msg").textContent=""; drawTyped();
+  $("counter").textContent=`${G.pos+1}/${G.queue.length}`;
+  $("barFill").style.width=(G.pos/G.queue.length*100)+"%";
+  $("revBtn").style.visibility = G.hist.length ? "visible" : "hidden";
+}
+function press(k){
+  if(!G||G.busy) return;
+  if(k==="del"){ G.input=G.input.slice(0,-1); drawTyped(); return; }
+  if(k==="show") return resolve(false,true);
+  const ans=String(G.cur.a);
+  if(G.input.length>=ans.length) return;
+  G.input+=k; drawTyped();
+  if(G.input===ans) resolve(true); else if(G.input.length>=ans.length) resolve(false);
+}
+function track(it,ok,ms){
+  if(!it.fid||it.retry) return;
+  const f=S.facts[it.fid]||(S.facts[it.fid]={m:0,seen:0,miss:0,last:""}), t=today(); f.seen++;
+  if(!ok){ f.miss++; f.m=Math.min(f.m,1); }
+  else if(f.last!==t){ if(f.m<2){ f.m++; f.last=t; } else if(f.m===2&&ms<=it.fast){ f.m=3; f.last=t; } }
+}
+const isHard = it => it.hard || (it.fid && S.facts[it.fid] && S.facts[it.fid].miss>=2 && S.facts[it.fid].m<3);
+function resolve(ok,revealed){
+  G.busy=true;
+  const it=G.cur, ms=Date.now()-G.t0, fast=ok&&ms<=it.fast, hard=isHard(it), tags=[]; let pts=0;
+  S.dates[today()]=(S.dates[today()]||0)+1;
+  track(it,ok,ms);
+  if(ok){
+    G.streak++;
+    if(!it.retry){ G.first++; G.t.acc++; tags.push(`<span class="tg acc">✓ Accurate</span>`); pts+=10;
+      if(fast){ G.t.quick++; tags.push(`<span class="tg q">⚡ Quick</span>`); pts+=5; }
+      if(hard){ G.t.hard++; tags.push(`<span class="tg h">🧩 Hard</span>`); pts+=5; }
+      if(!fast && ms>it.fast*2) G.slow.push(`${it.plain} = ${it.a}`);
+    } else { G.t.fixed++; tags.push(`<span class="tg f">🔁 Fixed</span>`); pts+=4; }
+    if(G.streak%5===0){ tags.push(`<span class="tg f">${G.streak} in a row</span>`); pts+=5; }
+  } else {
+    G.streak=0;
+    if(!it.retry){ G.missed.push(`${it.plain} = ${it.a}`);
+      if(G.retry) G.queue.splice(Math.min(G.queue.length,G.pos+4),0,Object.assign({},it,{retry:true,review:false,note:""})); }
+  }
+  G.t.pts+=pts;
+  G.hist.push({q:it.q,a:it.a,ok,typed:revealed?"skipped":G.input,teach:it.teach,vis:it.vis||""});
+  $("revBtn").style.visibility="visible";
+  snap(G.pos+1); save();
+  $("card").classList.add(ok?"good":"bad");
+  if(!ok) $("typed").innerHTML=`<span style="color:var(--good)">${it.a}</span>`;
+  $("msg").innerHTML = ok ? tags.join("")+(pts?` <span class="note">+${pts}</span>`:"")
+    : `<span class="err">${revealed?"Here is the trick.":"Not this time. Look at the trick."}</span>`;
+  // The method is shown EVERY time, right or wrong.
+  $("pvis").innerHTML=it.vis?`<div class="tfs">${it.vis}</div>`:"";
+  $("ptxt").innerHTML=it.teach;
+  $("lower").classList.add("show");
+  if(ok){ const len=it.teach.replace(/<[^>]*>/g,"").length; timer=setTimeout(advance,Math.min(3800,1700+len*10)); }
+}
+function advance(){ if(!G||!G.busy) return; clearTimeout(timer); G.pos++; nextQ(); }
+
+function finish(){
+  $("barFill").style.width="100%";
+  const k=G.kind, n=G.total, acc=G.first, quick=G.t.quick, lines=[], news=[];
+  let title="Session done.", emoji="✅", sub="";
+  if(k==="sprint"){
+    const pass = acc>=n-1 && quick>=n-2;
+    if(pass){ S.sprint[G.levelId]=true; news.push(`◆ Bonus star earned: ${LV_BY(G.levelId).n}`); }
+    title = pass?"Sprint passed.":"Sprint not passed yet."; emoji=pass?"◆":"🔁";
+    sub = pass?"All but one right, and quick.":`Needs ${n-1} right and ${n-2} quick. You had ${acc} right and ${quick} quick. Try again any time.`;
+  } else if(k==="asc"){
+    const pass=acc>=10;
+    if(pass){ S.asc[G.levelId]=true; news.push(`✦ Ascended star earned: ${LV_BY(G.levelId).n}`); }
+    title = pass?"Ascended star earned.":"Not yet."; emoji=pass?"✦":"🔁";
+    sub = pass?"Harder numbers, and you got them.":`Needs 10 right the first time. You had ${acc}. These are hard on purpose.`;
+  } else if(k==="rote"){
+    const key=G.roteKey, w=ROTE_W[key[0]][key.slice(1)], r=S.rote[key]||(S.rote[key]={});
+    const clear=acc>=Math.ceil(n*.9), qk=clear&&quick>=Math.ceil(n*.8);
+    if(clear&&!r.clear){ r.clear=true; news.push(`★ ×${w} bonus: ${G.title} cleared`); }
+    if(qk&&!r.quick){ r.quick=true; news.push(`⚡ ×${w} bonus: ${G.title} quick`); }
+    title = clear?"Rote cleared.":"Rote practice done."; emoji=clear?"✅":"🔁";
+    sub = clear?"":`Clear needs ${Math.ceil(n*.9)} right the first time.`;
+  } else {
+    const pct=acc/n; title = pct>=.9?"Accurate session.":pct>=.7?"Solid session.":"Hard session."; emoji=pct>=.9?"✅":pct>=.7?"👍":"💪";
+    sub = pct<.7 ? "The misses come back in later sessions. That repetition is what makes them stick." : "";
+  }
+  ratchet().forEach(c=>news.push(`★ ${c.L.n}: ${star(c.to)} (${["","Learned","Reliable","Fluent"][c.to]})`));
+  lines.push(`<div><b>${acc}</b> of ${n} right the first time</div>`);
+  lines.push(`<div>⚡ Quick: <b>${quick}</b> · 🧩 Hard ones right: <b>${G.t.hard}</b> · 🔁 Fixed on retry: <b>${G.t.fixed}</b></div>`);
+  lines.push(`<div>Points: <b>${G.t.pts}</b></div>`);
+  S.session=null; save();
+  $("emoji").textContent=emoji; $("rTitle").textContent=title; $("rSub").textContent=sub;
+  $("rLines").innerHTML=lines.join("");
+  const rn=$("rNew"); if(news.length){ rn.innerHTML=`<div class="tag">New</div>`+news.map(x=>`<div>${x}</div>`).join(""); rn.style.display="block"; } else rn.style.display="none";
+  const look=[...new Set([...G.missed,...G.slow.map(s=>s+" (slow)")])];
+  if(look.length){ $("rLookList").innerHTML=look.slice(0,10).join("<br>"); $("rLook").style.display="block"; } else $("rLook").style.display="none";
+  $("rBackup").style.display = hasProgress() && (Date.now()-S.backup.last)/864e5>=1 && (news.length||needBackup()) ? "block" : "none";
+  const spec={kind:G.kind,title:G.title,levelId:G.levelId,roteKey:G.roteKey,retry:G.retry};
+  $("replayBtn").onclick=()=>{
+    if(spec.kind==="today") beginToday();
+    else if(spec.kind==="level") startSession({kind:"level",title:spec.title,items:buildLevel(LV_BY(spec.levelId)),retry:true,levelId:spec.levelId});
+    else if(spec.kind==="sprint") startSession({kind:"sprint",title:spec.title,items:buildSprint(LV_BY(spec.levelId)),retry:false,levelId:spec.levelId});
+    else if(spec.kind==="asc") startSession({kind:"asc",title:spec.title,items:LV_BY(spec.levelId).stretch(),retry:false,levelId:spec.levelId});
+    else { const key=spec.roteKey; startSession({kind:"rote",title:spec.title,items:buildRote(key[0],+key.slice(1),$("inOrder").checked),retry:true,roteKey:key}); }
+  };
+  G=null; syncPush(); show("result");
+}
+
+// ---- look back at earlier cards
+function renderRev(){
+  const h=G.hist[G.revIdx];
+  $("revPos").textContent=`Looking back · ${G.revIdx+1} of ${G.hist.length}`;
+  $("revQ").innerHTML=h.q; $("revCard").className="card "+(h.ok?"good":"bad");
+  $("revA").innerHTML = h.ok ? `<span class="ok">${h.a} ✓</span>` : `<span class="err">${h.typed||"–"}</span> <span class="ok">→ ${h.a}</span>`;
+  $("revVis").innerHTML = h.vis ? `<div class="tfs">${h.vis}</div>` : ""; $("revTxt").innerHTML=h.teach;
+  $("revOlder").disabled=G.revIdx===0; $("revNewer").disabled=G.revIdx===G.hist.length-1;
+}
+function openRev(){ if(!G||!G.hist.length) return; clearTimeout(timer); G.revStart=Date.now(); G.revIdx=G.hist.length-1; renderRev(); $("rev").classList.add("on"); }
+function closeRev(){ $("rev").classList.remove("on"); if(G&&!G.busy) G.t0+=Date.now()-G.revStart; }
+
+// ==== BACKUP / RESTORE / SYNC ==================================================
+const b64 = bytes => { let s=""; for(let i=0;i<bytes.length;i+=8192) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
+const unb64 = t => { const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; };
+async function pipe(bytes,Stream,mode){ const s=new Stream(mode), w=s.writable.getWriter(); w.write(bytes); w.close(); return new Uint8Array(await new Response(s.readable).arrayBuffer()); }
+async function exportCode(){
+  const copy=JSON.parse(JSON.stringify(S)); copy.session=null; copy.sync={url:"",key:"",last:0};
+  const raw=new TextEncoder().encode(JSON.stringify(copy)); let tag="0", body;
+  try{ if(window.CompressionStream){ body=b64(await pipe(raw,CompressionStream,"deflate")); tag="1"; } }catch(e){}
+  if(!body) body=b64(raw);
+  return `MFC${tag}.${body}.${fnv(body,7).toString(36)}`;
+}
+async function parseBackup(text){
+  const m=/^MFC([01])\.([A-Za-z0-9_-]+)\.([a-z0-9]+)$/.exec(String(text).replace(/\s+/g,"")); if(!m) throw new Error("That does not look like a backup code.");
+  if(fnv(m[2],7).toString(36)!==m[3]) throw new Error("The code is damaged (a character may be missing). Copy it again in full.");
+  let bytes=unb64(m[2]); if(m[1]==="1") bytes=await pipe(bytes,DecompressionStream,"deflate");
+  const o=JSON.parse(new TextDecoder().decode(bytes)); if(!o||typeof o.facts!=="object") throw new Error("That backup has no progress in it.");
+  return o;
+}
+function summary(o){ return `${o.name||"(no name)"} · ${coreStars(o)} core ★, ${bonusStars(o)} bonus, ${ascStars(o)} ascended · saved ${new Date(o.updated||0).toLocaleDateString()}`; }
+function markBackedUp(){ S.backup.last=Date.now(); S.backup.rev=S.rev; save(); }
+const progressCode = () => { const st=streakInfo(), s=`${S.name||"NONAME"}-C${pad2(coreStars())}-B${pad2(Math.min(99,bonusStars()))}-A${pad2(ascStars())}-R${pad2(Math.min(99,st.n))}`;
+  return `${s}-${fnv(SALT+"|"+s).toString(36).toUpperCase().slice(-3).padStart(3,"0")}`; };
+function renderBackup(){
+  const st=$("bkStatus"); st.className="box"+(needBackup()||!storageOK?" warn":"");
+  st.innerHTML=`<b>Saved on this device:</b> ${storageOK?"yes":"<span class='err'>no, this browser blocks saving</span>"}<br><b>Last backup:</b> ${ago(S.backup.last)}${S.sync.url?`<br><b>Cloud:</b> ${S.sync.last?"synced "+ago(S.sync.last):"not synced yet"}`:""}`;
+  const pc=progressCode(); $("pcOut").textContent=pc; $("pcSms").href="sms:&body="+encodeURIComponent("Math progress: "+pc);
+  $("syUrl").value=S.sync.url; $("syKey").value=S.sync.key;
+}
+async function openBackup(){ renderBackup(); $("bkCode").value=""; $("rsInfo").innerHTML=""; $("rsCode").value=""; show("backup"); $("bkCode").value=await exportCode(); }
+async function copyText(t,btn,label){
+  try{ await navigator.clipboard.writeText(t); btn.textContent="Copied!"; }catch(e){ const ta=$("bkCode"); ta.value=t; ta.focus(); ta.select(); btn.textContent="Selected, now copy"; }
+  setTimeout(()=>btn.textContent=label,1800);
+}
+// Cloud sync never overwrites newer or non-empty cloud progress with older or empty local progress.
+let cloudOffer=null;
+async function syncPull(){
+  if(!S.sync.url) return {status:"off"};
+  try{
+    const r=await fetch(S.sync.url,{headers:{"Authorization":"Bearer "+S.sync.key}}); if(!r.ok) return {status:"fail"};
+    const j=await r.json(); if(!j.code) return {status:"empty"};
+    return {status:"ok",updated:j.updated||0,state:await parseBackup(j.code)};
+  }catch(e){ return {status:"fail"}; }
+}
+async function syncPush(){
+  if(!S.sync.url||!navigator.onLine) return "off";
+  try{
+    const rem=await syncPull();
+    if(rem.status==="fail") return "fail";
+    if(rem.status==="ok"){
+      if(!hasProgress()){ replaceWith(rem.state); return "restored"; }
+      if(rem.updated>S.updated+1000){ cloudOffer=rem; return "behind"; }
+    }
+    if(!hasProgress()) return "nothing";
+    const code=await exportCode();
+    const r=await fetch(S.sync.url,{method:"PUT",headers:{"Authorization":"Bearer "+S.sync.key,"Content-Type":"application/json"},body:JSON.stringify({updated:S.updated,rev:S.rev,code})});
+    if(r.ok){ S.sync.last=Date.now(); S.backup.last=Date.now(); S.backup.rev=S.rev; save(true); return "ok"; }
+  }catch(e){} return "fail";
+}
+function replaceWith(o){
+  try{ localStorage.setItem(KEY+"_undo",JSON.stringify(S)); }catch(e){}
+  const keepSync=S.sync, rev=S.rev; adopt(o); S.sync=keepSync; S.session=null; S.rev=Math.max(rev,o.rev||0); save();
+}
+
+// ==== WIRING ==================================================================
+(function(){
+  const k=$("keys");
+  ["1","2","3","4","5","6","7","8","9","show","0","del"].forEach(v=>{
+    const b=document.createElement("button"); b.className="key"+(v==="show"?" sm":"")+(v==="del"?" del":"");
+    b.textContent = v==="del"?"⌫":v==="show"?"Show me":v; b.onclick=()=>press(v); k.appendChild(b);
+  });
+})();
+document.addEventListener("keydown",e=>{
+  if(!$("play").classList.contains("on")||!G||$("rev").classList.contains("on")) return;
+  if(G.busy){ if(e.key==="Enter"||e.key===" ") advance(); return; }
+  if(/^\d$/.test(e.key)) press(e.key); else if(e.key==="Backspace") press("del");
+});
+$("nextBtn").onclick=advance;
+$("panel").addEventListener("pointerdown",e=>{ if(!e.target.closest("#nextBtn")) clearTimeout(timer); });
+$("revBtn").onclick=openRev; $("revClose").onclick=closeRev;
+$("revOlder").onclick=()=>{ if(G.revIdx>0){ G.revIdx--; renderRev(); } };
+$("revNewer").onclick=()=>{ if(G.revIdx<G.hist.length-1){ G.revIdx++; renderRev(); } };
+$("quit").onclick=()=>{ clearTimeout(timer); $("rev").classList.remove("on"); G=null; home(); };
+$("nameIn").addEventListener("input",e=>{ e.target.value=cleanName(e.target.value); });
+$("doneBtn").onclick=home; $("lvBack").onclick=home; $("roteBack").onclick=home; $("mapBack").onclick=home; $("bkBack").onclick=home;
+$("rBackupBtn").onclick=openBackup; $("bkBtn").onclick=openBackup;
+$("roteBtn").onclick=openRote; $("mapBtn").onclick=openMap;
+$("bkShare").onclick=async()=>{ const code=await exportCode(); $("bkCode").value=code;
+  try{ if(navigator.share){ await navigator.share({title:"Math progress backup",text:code}); markBackedUp(); renderBackup(); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+  await copyText(code,$("bkShare"),"Share / save"); markBackedUp(); renderBackup(); };
+$("bkCopy").onclick=async()=>{ const code=await exportCode(); $("bkCode").value=code; await copyText(code,$("bkCopy"),"Copy"); markBackedUp(); renderBackup(); };
+$("bkFile").onclick=async()=>{ const code=await exportCode(); $("bkCode").value=code;
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([code],{type:"text/plain"})); a.download=`Math-backup-${S.name||"me"}-${today()}.txt`; document.body.appendChild(a); a.click(); a.remove(); markBackedUp(); renderBackup(); };
+$("rsCheck").onclick=async()=>{
+  const info=$("rsInfo");
+  try{ const o=await parseBackup($("rsCode").value), older=(o.updated||0)<S.updated&&hasProgress();
+    info.innerHTML=`<div class="box ${older?"warn":""}"><b>Backup found:</b><br>${summary(o)}<br><b>On this device now:</b><br>${summary(S)}`+
+      (older?`<br><span class="err">This backup is OLDER than what is on this device. Restoring would replace newer progress.</span>`:"")+
+      `<button class="btn sm" id="rsGo" style="margin-top:8px">Replace this device's progress with the backup</button></div>`;
+    $("rsGo").onclick=()=>{ replaceWith(o); info.innerHTML=`<div class="box"><span class="ok">Restored.</span> The previous progress is kept for undo. <button class="btn sm ghost" id="rsUndo" style="margin-top:8px">Undo restore</button></div>`;
+      $("rsUndo").onclick=()=>{ try{ adopt(JSON.parse(localStorage.getItem(KEY+"_undo"))); save(); info.innerHTML=`<span class="ok">Undone.</span>`; renderBackup(); }catch(e){} }; renderBackup(); };
+  }catch(e){ info.innerHTML=`<span class="err">${e.message}</span>`; }
+};
+$("pcCopy").onclick=()=>copyText($("pcOut").textContent,$("pcCopy"),"Copy");
+$("pcCheck").onclick=()=>{
+  const t=$("pcIn").value.toUpperCase().replace(/\s+/g,""), m=/^([A-Z]{1,8})-C(\d\d)-B(\d\d)-A(\d\d)-R(\d\d)-([A-Z0-9]{3})$/.exec(t), r=$("pcRes");
+  if(!m||fnv(SALT+"|"+t.slice(0,t.lastIndexOf("-"))).toString(36).toUpperCase().slice(-3).padStart(3,"0")!==m[6]){ r.innerHTML='<span class="err">That code did not check out. Look for typos.</span>'; return; }
+  r.innerHTML=`<span class="ok">Valid.</span><br><b>${m[1]}</b>: ${+m[2]} of ${LV.length*3} core stars, ${+m[3]} bonus, ${+m[4]} ascended, ${+m[5]}-day streak.`;
+};
+$("sySave").onclick=async()=>{
+  S.sync.url=$("syUrl").value.trim(); S.sync.key=$("syKey").value.trim(); save(true); const i=$("syInfo");
+  if(!S.sync.url){ i.textContent="Cloud backup is off."; renderBackup(); return; }
+  i.textContent="Syncing…"; const res=await syncPush();
+  i.innerHTML = {ok:'<span class="ok">Synced.</span>',
+    restored:'<span class="ok">Restored your progress from the cloud.</span>',
+    behind:'<span class="err">The cloud already holds newer progress, so nothing was overwritten.</span> Go back to the home screen and choose "Use the cloud copy" if that is right.',
+    nothing:'Nothing to back up yet.',
+    fail:'<span class="err">Could not reach the sync service. Check the address and key.</span>',off:""}[res]; renderBackup();
+};
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") syncPush(); });
+
+// ==== START ===================================================================
+load(); renderHome();
+(async()=>{
+  const j=await idbGet();
+  if(j&&!G){ try{ const o=JSON.parse(j); if((o.rev||0)>S.rev){ adopt(o); renderHome(); } }catch(e){} }
+  const rem=await syncPull();
+  if(rem.status==="ok"&&!G){
+    if(!hasProgress()){ replaceWith(rem.state); renderHome(); }
+    else if(rem.updated>S.updated+1000){ cloudOffer=rem; renderHome(); }
+  }
+})();
+</script>
+</body>
+</html>
